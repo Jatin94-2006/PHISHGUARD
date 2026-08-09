@@ -9,3 +9,6 @@ ENV/
 .DS_Store
 .vscode/
 .idea/
+.codex-run/
+*.log
+
