@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  phishguard:
+    build: .
+    container_name: phishguard_app
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./cyber_scans.db:/app/cyber_scans.db
+      - ./blacklist.json:/app/blacklist.json
+      - ./whitelist.json:/app/whitelist.json
+    environment:
+      - FLASK_ENV=production
+    restart: unless-stopped

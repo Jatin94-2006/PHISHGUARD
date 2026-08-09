@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Threat Analytics Dashboard - PhishGuard</title>
+  <meta name="description" content="Real-time phishing threat intelligence dashboard, scan history, ML risk distributions, and blacklist/whitelist manager.">
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <!-- Chart.js for data visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 2rem;
+    }
+    .metric-card {
+      background: var(--color-white, #ffffff);
+      border-radius: 1rem;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .metric-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.06);
+    }
+    .metric-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+    .metric-value {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    .metric-sub {
+      font-size: 0.8rem;
+      margin-top: 0.25rem;
+      font-weight: 500;
+    }
+    .text-safe { color: #10b981; }
+    .text-suspicious { color: #f59e0b; }
+    .text-dangerous { color: #ef4444; }
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    @media (max-width: 900px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
+    .chart-card {
+      background: var(--color-white, #ffffff);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+    }
+    .chart-card h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #1e293b;
+    }
+    .table-card {
+      background: var(--color-white, #ffffff);
+      border-radius: 1rem;
+      padding: 1.5rem;
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+      margin-bottom: 2rem;
+    }
+    .table-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .table-header h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .custom-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .custom-table th, .custom-table td {
+      padding: 0.85rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .custom-table th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #475569;
+    }
+    .badge-verdict {
+      padding: 0.25rem 0.65rem;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 0.75rem;
+      display: inline-block;
+    }
+    .badge-safe { background: #d1fae5; color: #047857; }
+    .badge-suspicious { background: #fef3c7; color: #b45309; }
+    .badge-dangerous { background: #fee2e2; color: #b91c1c; }
+    .hash-text {
+      font-family: monospace;
+      font-size: 0.75rem;
+      color: #64748b;
+      max-width: 120px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: inline-block;
+    }
+    .lists-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2.5rem;
+    }
+    @media (max-width: 768px) {
+      .lists-row { grid-template-columns: 1fr; }
+    }
+    .list-card {
+      background: #ffffff;
+      border-radius: 1rem;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    .list-card h4 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    .domain-tag-container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .domain-tag {
+      padding: 0.2rem 0.6rem;
+      border-radius: 0.375rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .tag-white { background: #e0f2fe; color: #0369a1; }
+    .tag-black { background: #ffe4e6; color: #be123c; }
+    .add-domain-form {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .add-domain-form input {
+      flex: 1;
+      padding: 0.4rem 0.75rem;
+      border-radius: 0.375rem;
+      border: 1px solid #cbd5e1;
+      font-size: 0.85rem;
+    }
+    .add-domain-form button {
+      padding: 0.4rem 0.85rem;
+      border-radius: 0.375rem;
+      border: none;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      background: var(--color-purple-600, #7e22ce);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cyber Grid Matrix Overlay -->
+  <div class="cyber-grid-overlay"></div>
+
+  <!-- Background Pastel Blobs & Animated Geometric Shapes -->
+  <div class="bg-blob-container">
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+    <div class="bg-blob blob-4"></div>
+
+    <svg class="cyber-shape shape-shield-geo" width="100" height="100" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" style="color: rgba(168, 85, 247, 0.4);">
+      <polygon points="50 5, 90 25, 90 75, 50 95, 10 75, 10 25"/>
+    </svg>
+  </div>
+
+  <!-- Shared Header -->
+  <header id="main-header">
+    <div class="container nav-container">
+      <a href="/" class="logo">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #7e22ce;">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="logo-text">Phish<span>Guard</span><span class="logo-pulse-dot" title="Real-Time Engine Active"></span></div>
+      </a>
+      
+      <nav class="nav-menu" id="nav-menu">
+        <a href="/" class="nav-link" id="nav-home">Home</a>
+        <a href="/about" class="nav-link" id="nav-about">About</a>
+        <a href="/demo" class="nav-link" id="nav-demo">Threat Scanner</a>
+        <a href="/dashboard" class="nav-link active" id="nav-dashboard">Dashboard</a>
+        <a href="/contact" class="nav-link" id="nav-contact">Contact</a>
+
+        <!-- Interactive Theme Mood Switcher -->
+        <div class="theme-switcher" title="Select Light Theme Accent Mood">
+          <span class="theme-switcher-title">Mood</span>
+          <span class="theme-pill theme-pill-lavender active" data-theme="lavender" title="Lavender Neon"></span>
+          <span class="theme-pill theme-pill-mint" data-theme="mint" title="Mint Cyber"></span>
+          <span class="theme-pill theme-pill-sunset" data-theme="sunset" title="Sunset Guard"></span>
+          <span class="theme-pill theme-pill-sky" data-theme="sky" title="Ocean Sky"></span>
+        </div>
+      </nav>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top: 140px; min-height: 85vh;">
+    <div class="container">
+      <div class="section-header text-center">
+        <span class="badge badge-purple">Threat Intelligence</span>
+        <h2 class="section-title">Analytics & Intelligence Dashboard</h2>
+        <p class="section-subtitle">Real-time telemetric analytics, ML confidence scoring, risk distribution, and malicious domain management.</p>
+      </div>
+
+      <!-- Top Summary Metric Cards -->
+      <div class="dashboard-grid">
+        <div class="metric-card">
+          <div class="metric-title">Total Scans Logged</div>
+          <div class="metric-value" id="metric-total">--</div>
+          <div class="metric-sub text-safe">System active & monitoring</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-title">Verified Safe</div>
+          <div class="metric-value text-safe" id="metric-safe">--</div>
+          <div class="metric-sub text-safe" id="metric-safe-pct">--% clean traffic</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-title">Suspicious Threats</div>
+          <div class="metric-value text-suspicious" id="metric-suspicious">--</div>
+          <div class="metric-sub text-suspicious">Heuristic flags raised</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-title">High Risk Phishing</div>
+          <div class="metric-value text-dangerous" id="metric-dangerous">--</div>
+          <div class="metric-sub text-dangerous">Blocked campaigns</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-title">Avg Risk Score</div>
+          <div class="metric-value" id="metric-avg-score">--</div>
+          <div class="metric-sub" style="color: #64748b;">Overall system index</div>
+        </div>
+      </div>
+
+      <!-- Charts Section -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3>Scan Type Breakdown</h3>
+          <div style="height: 250px; position: relative;">
+            <canvas id="chart-types"></canvas>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <h3>Threat Severity Distribution</h3>
+          <div style="height: 250px; position: relative;">
+            <canvas id="chart-severity"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Blacklist & Whitelist Management -->
+      <div class="lists-row">
+        <div class="list-card">
+          <h4 style="color: #0369a1;">🛡️ Verified Domain Whitelist</h4>
+          <div class="domain-tag-container" id="whitelist-tags">
+            <!-- Rendered by JS -->
+          </div>
+          <form class="add-domain-form" onsubmit="event.preventDefault(); addDomain('whitelist');">
+            <input type="text" id="input-whitelist" placeholder="e.g. verifiedsite.com" required>
+            <button type="submit">Add Whitelist</button>
+          </form>
+        </div>
+
+        <div class="list-card">
+          <h4 style="color: #be123c;">⛔ Malicious Domain Blacklist</h4>
+          <div class="domain-tag-container" id="blacklist-tags">
+            <!-- Rendered by JS -->
+          </div>
+          <form class="add-domain-form" onsubmit="event.preventDefault(); addDomain('blacklist');">
+            <input type="text" id="input-blacklist" placeholder="e.g. phishingsite.xyz" required>
+            <button type="submit" style="background: #be123c;">Add Blacklist</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Security Alerts Stream Card -->
+      <div class="table-card" style="margin-bottom: 2rem;">
+        <div class="table-header">
+          <h3 style="color: #991b1b; display: flex; align-items: center; gap: 8px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            Critical Security Alerts Feed
+          </h3>
+        </div>
+        <div id="alerts-list-container">
+          <div style="font-size: 0.85rem; color: #64748b;">No active critical alerts flagged. System operational.</div>
+        </div>
+      </div>
+
+      <!-- Scan History Table -->
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Recent Scan Telemetry</h3>
+          <button class="btn btn-primary" onclick="loadDashboardData()" style="padding: 0.4rem 1rem; font-size: 0.85rem;">
+            🔄 Refresh Live Logs
+          </button>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Timestamp</th>
+                <th>Type</th>
+                <th>Target / Subject</th>
+                <th>Risk Score</th>
+                <th>Verdict</th>
+                <th>SHA-256 Hash</th>
+                <th>ML Conf.</th>
+              </tr>
+            </thead>
+            <tbody id="scans-table-body">
+              <tr>
+                <td colspan="8" style="text-align: center; color: #94a3b8; padding: 2rem;">Loading security telemetry logs...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-bottom" style="border: none; padding-top: 1rem;">
+      <p>&copy; 2026 PhishGuard Threat Platform. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../static/js/app.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (typeof loadDashboardData === "function") {
+        loadDashboardData();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About PhishGuard - Friendly Cybersecurity</title>
+  <meta name="description" content="Learn more about PhishGuard, a modern phishing detection project focused on user education and machine learning analysis.">
+  <link rel="stylesheet" href="../static/css/styles.css">
+</head>
+<body>
+
+  <!-- Cyber Grid Matrix Overlay -->
+  <div class="cyber-grid-overlay"></div>
+
+  <!-- Background Pastel Blobs & Animated Geometric Shapes -->
+  <div class="bg-blob-container">
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+    <div class="bg-blob blob-4"></div>
+
+    <svg class="cyber-shape shape-cube" width="120" height="120" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" style="color: rgba(168, 85, 247, 0.4);">
+      <polygon points="50 10, 90 30, 90 70, 50 90, 10 70, 10 30" stroke-dasharray="4 3"/>
+      <line x1="50" y1="10" x2="50" y2="90"/>
+      <line x1="50" y1="50" x2="90" y2="30"/>
+      <line x1="50" y1="50" x2="10" y2="30"/>
+    </svg>
+  </div>
+
+  <!-- Shared Header -->
+  <header id="main-header">
+    <div class="container nav-container">
+      <a href="/" class="logo">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #7e22ce;">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="logo-text">Phish<span>Guard</span><span class="logo-pulse-dot" title="Real-Time Engine Active"></span></div>
+      </a>
+      
+      <nav class="nav-menu" id="nav-menu">
+        <a href="/" class="nav-link" id="nav-home">Home</a>
+        <a href="/about" class="nav-link active" id="nav-about">About</a>
+        <a href="/demo" class="nav-link" id="nav-demo">Threat Scanner</a>
+        <a href="/dashboard" class="nav-link" id="nav-dashboard">Dashboard</a>
+        <a href="/contact" class="nav-link" id="nav-contact">Contact</a>
+
+        <!-- Interactive Theme Mood Switcher -->
+        <div class="theme-switcher" title="Select Light Theme Accent Mood">
+          <span class="theme-switcher-title">Mood</span>
+          <span class="theme-pill theme-pill-lavender active" data-theme="lavender" title="Lavender Neon"></span>
+          <span class="theme-pill theme-pill-mint" data-theme="mint" title="Mint Cyber"></span>
+          <span class="theme-pill theme-pill-sunset" data-theme="sunset" title="Sunset Guard"></span>
+          <span class="theme-pill theme-pill-sky" data-theme="sky" title="Ocean Sky"></span>
+        </div>
+      </nav>
+      
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- About Content -->
+  <main class="section" style="padding-top: 140px; min-height: 80vh;">
+    <div class="container">
+      <div class="section-header text-center">
+        <span class="badge badge-mint">Our Mission</span>
+        <h2 class="section-title">Humanizing Cybersecurity</h2>
+        <p class="section-subtitle">PhishGuard is designed to make internet security transparent, educational, and accessible to everyone.</p>
+      </div>
+
+      <div class="about-grid">
+        <!-- Text Content -->
+        <div class="about-content">
+          <h2 style="font-size: 2rem; margin-bottom: 1.5rem;">Why PhishGuard?</h2>
+          <p style="color: var(--color-slate-600); margin-bottom: 1.25rem;">
+            Traditional cyber security platforms are often wrapped in dark themes, green terminal fonts, and intimidating text. This creates a psychological barrier, making normal users feel alienated and overwhelmed.
+          </p>
+          <p style="color: var(--color-slate-600); margin-bottom: 2rem;">
+            <strong>PhishGuard</strong> breaks this pattern by presenting a friendly, light-themed, and interactive dashboard that tells you *why* a link is suspicious. Our goal is to transform passive users into active threat inspectors by educating them on threat features.
+          </p>
+
+          <div class="about-features">
+            <!-- Feature Item 1 -->
+            <div class="about-feature-item">
+              <div class="about-feature-icon mint">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+              </div>
+              <div class="about-feature-text">
+                <h3>Approachable Design</h3>
+                <p>Designed using pastel palettes, soft shapes, and fluid micro-animations to create a warm user experience.</p>
+              </div>
+            </div>
+
+            <!-- Feature Item 2 -->
+            <div class="about-feature-item">
+              <div class="about-feature-icon coral">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                  <polyline points="22,6 12,13 2,6"/>
+                </svg>
+              </div>
+              <div class="about-feature-text">
+                <h3>Real-time Email & URL Inspections</h3>
+                <p>Instantly analyzes domains, certificate status, urgency indicators, and scam keywords.</p>
+              </div>
+            </div>
+
+            <!-- Feature Item 3 -->
+            <div class="about-feature-item">
+              <div class="about-feature-icon lavender">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+              </div>
+              <div class="about-feature-text">
+                <h3>AI & Heuristics Breakdown</h3>
+                <p>Breaks down the security report into understandable threat indicators to teach cybersecurity skills.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side Visual Card -->
+        <div class="glass-card text-center" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem;">
+          <div style="width: 100px; height: 100px; border-radius: 50%; background: var(--gradient-mint-lavender); display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow-md); margin-bottom: 1rem;">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: var(--color-lavender-700);">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </div>
+          <h3 style="font-size: 1.5rem;">Ready to protect?</h3>
+          <p style="color: var(--color-slate-600); font-size: 0.95rem; max-width: 280px; margin: 0 auto 1.5rem auto;">
+            Try our real-time threat scanner right now to inspect any suspicious link or email text.
+          </p>
+          <a href="/demo" class="btn btn-primary" style="width: 100%;">Open Threat Scanner</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Shared Footer -->
+  <footer>
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="logo">
+          <div class="logo-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #7e22ce;">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </div>
+          <div class="logo-text" style="color: var(--color-white);">Phish<span>Guard</span></div>
+        </a>
+        <p>A user-friendly, intelligent cybersecurity platform for scanning and learning about phishing threats.</p>
+      </div>
+      
+      <div class="footer-links">
+        <h4>Navigation</h4>
+        <div class="footer-links-list">
+          <a href="/">Home</a>
+          <a href="/about">About</a>
+          <a href="/demo">Threat Scanner</a>
+          <a href="/dashboard">Dashboard</a>
+          <a href="/contact">Contact</a>
+        </div>
+      </div>
+
+      <div class="footer-links">
+        <h4>Resources</h4>
+        <div class="footer-links-list">
+          <a href="https://apwg.org" target="_blank" rel="noopener">Anti-Phishing WG</a>
+          <a href="https://www.cisa.gov" target="_blank" rel="noopener">CISA Cyber Resource</a>
+          <a href="/dashboard">Threat Analytics</a>
+        </div>
+      </div>
+
+      <div class="footer-newsletter">
+        <h4>Stay Updated</h4>
+        <p>Subscribe to our newsletter for the latest cyber security threat alerts.</p>
+        <form class="newsletter-form" id="newsletter-form" onsubmit="event.preventDefault(); alert('Subscribed successfully!');">
+          <input type="email" class="newsletter-input" placeholder="Your email address" required aria-label="Newsletter email input">
+          <button type="submit" class="newsletter-btn">Subscribe</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="container footer-bottom">
+      <p>&copy; 2026 PhishGuard Project. All rights reserved.</p>
+      <div class="social-links">
+        <a href="https://github.com" class="social-link" aria-label="GitHub">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+          </svg>
+        </a>
+        <a href="https://twitter.com" class="social-link" aria-label="Twitter">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M23 3a10.9 10.9 0 0 1-3.14 1.53 4.48 4.48 0 0 0-7.86 3v1A10.66 10.66 0 0 1 3 4s-4 9 5 13a11.64 11.64 0 0 1-7 2c9 5 20 0 20-11.5a4.5 4.5 0 0 0-.08-.83A7.72 7.72 0 0 0 23 3z"></path>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="../static/js/app.js"></script>
+</body>
+</html>

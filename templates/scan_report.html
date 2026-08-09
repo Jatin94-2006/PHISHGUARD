@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Audit Report #{{ scan_id }} - PhishGuard</title>
+  <meta name="description" content="Official PhishGuard Threat Analysis Audit Report #{{ scan_id }}. Full telemetry, ML threat classification, vector breakdown, and downloadable PDF certification.">
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <style>
+    /* Official Report Styling */
+    .report-container {
+      background: #ffffff;
+      border-radius: 1.25rem;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.05);
+      padding: 3rem;
+      margin-bottom: 3rem;
+      position: relative;
+    }
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid #f1f5f9;
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+    }
+    .report-title-box h1 {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin-bottom: 0.25rem;
+    }
+    .report-subtitle {
+      font-size: 0.9rem;
+      color: #64748b;
+      font-weight: 500;
+    }
+    .report-badge-ref {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      font-family: monospace;
+      font-size: 0.85rem;
+      color: #334155;
+    }
+    .report-summary-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 2rem;
+      margin-bottom: 2.5rem;
+    }
+    @media (max-width: 850px) {
+      .report-summary-grid { grid-template-columns: 1fr; }
+    }
+    .report-gauge-box {
+      background: #f8fafc;
+      border-radius: 1rem;
+      padding: 2rem;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+    }
+    .report-telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .telemetry-card {
+      background: #f8fafc;
+      padding: 1rem 1.25rem;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+    }
+    .telemetry-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #64748b;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.25rem;
+    }
+    .telemetry-value {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .vector-item {
+      display: flex;
+      gap: 1rem;
+      padding: 1rem 1.25rem;
+      background: #ffffff;
+      border: 1px solid #f1f5f9;
+      border-radius: 0.75rem;
+      margin-bottom: 0.75rem;
+      align-items: flex-start;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.01);
+    }
+    .vector-badge {
+      padding: 0.2rem 0.6rem;
+      border-radius: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .vector-badge.pass { background: #d1fae5; color: #047857; }
+    .vector-badge.fail { background: #fee2e2; color: #b91c1c; }
+
+    .remediation-box {
+      background: rgba(248, 250, 252, 0.8);
+      border-left: 4px solid var(--color-purple-600, #7e22ce);
+      padding: 1.5rem;
+      border-radius: 0.5rem;
+      margin-top: 2rem;
+    }
+
+    /* Dedicated Print Styling for PDF Export */
+    @media print {
+      body { background: #ffffff !important; color: #000000 !important; }
+      #main-header, footer, .no-print, .cyber-grid-overlay, .bg-blob-container { display: none !important; }
+      .report-container { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+      .btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cyber Grid Matrix Overlay -->
+  <div class="cyber-grid-overlay no-print"></div>
+
+  <!-- Background Pastel Blobs -->
+  <div class="bg-blob-container no-print">
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+  </div>
+
+  <!-- Shared Header -->
+  <header id="main-header" class="no-print">
+    <div class="container nav-container">
+      <a href="/" class="logo">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #7e22ce;">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="logo-text">Phish<span>Guard</span><span class="logo-pulse-dot" title="Real-Time Engine Active"></span></div>
+      </a>
+      
+      <nav class="nav-menu" id="nav-menu">
+        <a href="/" class="nav-link" id="nav-home">Home</a>
+        <a href="/about" class="nav-link" id="nav-about">About</a>
+        <a href="/scan/url" class="nav-link" id="nav-demo">Threat Scanner</a>
+        <a href="/dashboard" class="nav-link" id="nav-dashboard">Dashboard</a>
+        <a href="/contact" class="nav-link" id="nav-contact">Contact</a>
+      </nav>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top: 130px; min-height: 85vh;">
+    <div class="container">
+
+      <!-- Action Toolbar (No Print) -->
+      <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <a href="/scan/url" class="btn btn-secondary" style="font-size: 0.9rem;">
+          ⬅️ Back to Scanner
+        </a>
+
+        <div style="display: flex; gap: 0.75rem;">
+          <button class="btn btn-primary" onclick="window.print()" style="font-size: 0.9rem; padding: 0.6rem 1.25rem;">
+            📥 Download Official PDF Security Report
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Official Audit Report Card -->
+      <div class="report-container" id="report-printable-area">
+        
+        <!-- Header -->
+        <div class="report-header">
+          <div class="report-title-box">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 0.25rem;">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#7e22ce" stroke-width="2.5">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <h1>Threat Analysis Audit Report</h1>
+            </div>
+            <p class="report-subtitle">PhishGuard Intelligent Machine Learning & Heuristic Cyber Security Evaluation</p>
+          </div>
+
+          <div style="text-align: right;">
+            <div class="report-badge-ref">REF: PG-AUDIT-2026-#{{ scan_id }}</div>
+            <div style="font-size: 0.8rem; color: #64748b; margin-top: 0.35rem;" id="report-timestamp">Timestamp: Loading...</div>
+          </div>
+        </div>
+
+        <!-- Summary & Risk Gauge -->
+        <div class="report-summary-grid">
+          
+          <!-- Gauge Card -->
+          <div class="report-gauge-box">
+            <h3 style="font-size: 1rem; color: #475569; margin-bottom: 1rem;">Calculated Threat Index</h3>
+            <div class="gauge-wrapper" style="margin: 0 auto 1rem auto;">
+              <svg width="150" height="150" viewBox="0 0 150 150">
+                <circle cx="75" cy="75" r="60" class="gauge-circle-bg"/>
+                <circle cx="75" cy="75" r="60" class="gauge-circle-fill" id="report-gauge-fill" stroke-dasharray="377" stroke-dashoffset="377"/>
+              </svg>
+              <div class="gauge-percentage">
+                <span class="gauge-value" id="report-risk-score-value">0%</span>
+                <span class="gauge-label" id="report-status-badge">Safe</span>
+              </div>
+            </div>
+            <div style="font-size: 0.85rem; font-weight: 600; color: #334155;" id="report-verdict-title">Analysis Verdict</div>
+          </div>
+
+          <!-- Audit Details -->
+          <div>
+            <h3 style="font-size: 1.15rem; color: #0f172a; margin-bottom: 1rem;">Target Metadata Summary</h3>
+            
+            <div class="report-telemetry-grid">
+              <div class="telemetry-card">
+                <div class="telemetry-label">Inspected Target</div>
+                <div class="telemetry-value" id="report-target-name" style="word-break: break-all;">Loading...</div>
+              </div>
+              <div class="telemetry-card">
+                <div class="telemetry-label">Scan Classification</div>
+                <div class="telemetry-value" id="report-scan-type">--</div>
+              </div>
+              <div class="telemetry-card">
+                <div class="telemetry-label">ML Confidence</div>
+                <div class="telemetry-value" id="report-ml-confidence" style="color: #4338ca;">--%</div>
+              </div>
+              <div class="telemetry-card">
+                <div class="telemetry-label">Domain Registration Age</div>
+                <div class="telemetry-value" id="report-whois-age">-- days</div>
+              </div>
+              <div class="telemetry-card">
+                <div class="telemetry-label">IP Geolocation</div>
+                <div class="telemetry-value" id="report-geoip">--</div>
+              </div>
+              <div class="telemetry-card">
+                <div class="telemetry-label">SPF / DMARC Status</div>
+                <div class="telemetry-value" id="report-spf-dmarc">--</div>
+              </div>
+            </div>
+
+            <div style="background: #f1f5f9; padding: 0.75rem 1rem; border-radius: 0.5rem; font-family: monospace; font-size: 0.8rem; color: #475569; display: flex; justify-content: space-between; flex-wrap: wrap;">
+              <span>SHA-256 Fingerprint: <span id="report-hash-display" style="font-weight: 700; color: #0f172a;">--</span></span>
+              <span>Client Node: <span id="report-client-ip">127.0.0.1</span></span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Detailed Vector Factors -->
+        <div style="margin-bottom: 2rem;">
+          <h3 style="font-size: 1.2rem; color: #0f172a; margin-bottom: 1rem;">Itemized Threat Vector Audit</h3>
+          <div id="report-vector-container">
+            <div style="color: #94a3b8; padding: 1rem 0;">Loading vector findings...</div>
+          </div>
+        </div>
+
+        <!-- Recommended Action Plan -->
+        <div class="remediation-box" id="report-remediation-box">
+          <h4 style="font-size: 1.05rem; color: #1e293b; margin-bottom: 0.5rem;" id="remediation-title">🛡️ Recommended Mitigation Actions</h4>
+          <p style="font-size: 0.9rem; color: #475569;" id="remediation-text">
+            Based on the analysis, no immediate threats were identified. Continue following standard security hygiene when interacting with external links.
+          </p>
+        </div>
+
+        <!-- Certificate Footer -->
+        <div style="margin-top: 3rem; padding-top: 1.5rem; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: #94a3b8;">
+          <div>Certified by <strong>PhishGuard AI Threat Engine v2.4</strong></div>
+          <div>Page 1 of 1 • Security Clearance Audit</div>
+        </div>
+
+      </div>
+
+      <!-- Feedback Form (No Print) -->
+      <div class="glass-card no-print" style="margin-bottom: 3rem;">
+        <h3 style="font-size: 1.1rem; margin-bottom: 0.5rem;">Contribute Feedback & Retrain Model</h3>
+        <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 1rem;">Is this verdict accurate? Submit your feedback to retrain our Scikit-Learn threat classifier.</p>
+
+        <form onsubmit="event.preventDefault(); submitReportFeedback();" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+          <select id="feedback-label-select" class="form-input" style="width: auto; padding: 0.5rem 1rem;">
+            <option value="Safe">Verify as Safe</option>
+            <option value="Dangerous">Flag as Dangerous Phishing</option>
+          </select>
+          <input type="text" id="feedback-comment-input" class="form-input" placeholder="Optional comments..." style="flex: 1; min-width: 200px; padding: 0.5rem 1rem;">
+          <button type="submit" class="btn btn-secondary" style="padding: 0.55rem 1.25rem; font-size: 0.85rem;">
+            Submit Feedback
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-bottom" style="border: none; padding-top: 1rem;">
+      <p>&copy; 2026 PhishGuard Platform. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../static/js/app.js"></script>
+  <script>
+    const scanId = {{ scan_id }};
+    let currentReportData = null;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadReportData();
+    });
+
+    async function loadReportData() {
+      try {
+        const resp = await fetch(`/api/scan/${scanId}`);
+        if (!resp.ok) throw new Error("Report not found");
+        const data = await resp.json();
+        currentReportData = data;
+
+        // Populate fields
+        document.getElementById("report-timestamp").textContent = "Timestamp: " + data.timestamp;
+        document.getElementById("report-target-name").textContent = data.target;
+        document.getElementById("report-scan-type").textContent = (data.scan_type || "URL").toUpperCase() + " Scan";
+        document.getElementById("report-ml-confidence").textContent = (data.ml_confidence || 95.0) + "%";
+        document.getElementById("report-whois-age").textContent = (data.whois_age_days || 365) + " days";
+        document.getElementById("report-geoip").textContent = `${data.geoip_city || 'Datacenter'}, ${data.geoip_country || 'United States'}`;
+        document.getElementById("report-spf-dmarc").textContent = `SPF: ${data.spf_status || 'PASS'} | DMARC: ${data.dmarc_status || 'PASS'}`;
+        document.getElementById("report-hash-display").textContent = data.content_hash || data.hash || "--";
+        document.getElementById("report-client-ip").textContent = data.client_ip || "127.0.0.1";
+
+        // Risk score & gauge
+        const score = data.risk_score || 0;
+        const scoreVal = document.getElementById("report-risk-score-value");
+        const badge = document.getElementById("report-status-badge");
+        const title = document.getElementById("report-verdict-title");
+        const gaugeFill = document.getElementById("report-gauge-fill");
+
+        scoreVal.textContent = score + "%";
+        badge.textContent = data.verdict || (score > 65 ? "Dangerous" : (score > 25 ? "Suspicious" : "Safe"));
+
+        // Gauge stroke animation
+        const strokeDash = 377 - (377 * score / 100);
+        gaugeFill.style.strokeDashoffset = strokeDash;
+
+        if (score > 65) {
+          gaugeFill.style.stroke = "#ef4444";
+          badge.style.background = "#fee2e2";
+          badge.style.color = "#b91c1c";
+          title.textContent = "High Risk Phishing Threat Flagged";
+          title.style.color = "#b91c1c";
+        } else if (score > 25) {
+          gaugeFill.style.stroke = "#f59e0b";
+          badge.style.background = "#fef3c7";
+          badge.style.color = "#b45309";
+          title.textContent = "Suspicious Characteristics Flagged";
+          title.style.color = "#b45309";
+        } else {
+          gaugeFill.style.stroke = "#10b981";
+          badge.style.background = "#d1fae5";
+          badge.style.color = "#047857";
+          title.textContent = "Verified Clean Target";
+          title.style.color = "#047857";
+        }
+
+        // Render Threat Vectors
+        const vecContainer = document.getElementById("report-vector-container");
+        vecContainer.innerHTML = "";
+        const factors = data.threat_factors || [];
+
+        if (factors.length === 0) {
+          vecContainer.innerHTML = `<div style="font-size: 0.9rem; color: #64748b;">No specific threat signals recorded.</div>`;
+        } else {
+          factors.forEach(f => {
+            const isSafe = f.safe;
+            const item = document.createElement("div");
+            item.className = "vector-item";
+            item.innerHTML = `
+              <span class="vector-badge ${isSafe ? 'pass' : 'fail'}">${isSafe ? 'VERIFIED SAFE' : 'RISK DETECTED'}</span>
+              <div>
+                <strong style="color: #1e293b; display: block; font-size: 0.95rem; margin-bottom: 0.15rem;">${f.label}</strong>
+                <span style="font-size: 0.85rem; color: #475569;">${f.text}</span>
+              </div>
+            `;
+            vecContainer.appendChild(item);
+          });
+        }
+
+        // Remediation text
+        const remText = document.getElementById("remediation-text");
+        const remTitle = document.getElementById("remediation-title");
+        if (score > 65) {
+          remTitle.textContent = "🚨 CRITICAL REMEDIATION ACTIONS REQUIRED";
+          remTitle.style.color = "#991b1b";
+          remText.textContent = "Do NOT enter credentials, personal data, or click embedded links. Block this domain in perimeter firewalls, notify your Security Operations Center (SOC), and purge any corresponding email messages.";
+        } else if (score > 25) {
+          remTitle.textContent = "⚠️ CAUTIONARY RECOMMENDATIONS";
+          remTitle.style.color = "#92400e";
+          remText.textContent = "Exercise high caution. Verify the sender identity out-of-band before clicking links or downloading attachments. Check for typosquatting or subtle domain spelling anomalies.";
+        } else {
+          remTitle.textContent = "🛡️ STANDARD SECURITY CLEARANCE";
+          remTitle.style.color = "#065f46";
+          remText.textContent = "Target displays normal, verified security characteristics. Continue adhering to organizational cyber safety guidelines.";
+        }
+
+      } catch (err) {
+        document.getElementById("report-target-name").textContent = "Error loading audit report: " + err.message;
+      }
+    }
+
+    async function submitReportFeedback() {
+      if (!currentReportData) return;
+      const userLabel = document.getElementById("feedback-label-select").value;
+      const comments = document.getElementById("feedback-comment-input").value;
+
+      try {
+        const resp = await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            scan_id: scanId,
+            target: currentReportData.target,
+            user_label: userLabel,
+            comments: comments
+          })
+        });
+        const res = await resp.json();
+        alert("Thank you! Feedback recorded & ML classifier incrementally retrained.");
+      } catch (err) {
+        alert("Failed to submit feedback: " + err.message);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Text & Sentiment Inspector - PhishGuard</title>
+  <meta name="description" content="Dedicated Email Text Inspector analyzing high-urgency language, social engineering triggers, credential harvesting keywords, and ML intent.">
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <style>
+    .scan-hero-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      border-radius: 1.25rem;
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      padding: 2.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.04);
+      margin-bottom: 2rem;
+    }
+    .email-textarea-large {
+      width: 100%;
+      min-height: 180px;
+      padding: 1.25rem;
+      border-radius: 0.85rem;
+      border: 2px solid #e2e8f0;
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .email-textarea-large:focus {
+      border-color: var(--color-purple-600, #7e22ce);
+      box-shadow: 0 0 0 4px rgba(168, 85, 247, 0.15);
+    }
+    .feature-bullets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+    .feature-bullet-card {
+      background: #ffffff;
+      padding: 1.25rem 1.5rem;
+      border-radius: 0.85rem;
+      border: 1px solid #f1f5f9;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+    }
+    .feature-bullet-card h4 {
+      font-size: 1rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cyber Grid Matrix Overlay -->
+  <div class="cyber-grid-overlay"></div>
+
+  <!-- Background Pastel Blobs & Animated Geometric Shapes -->
+  <div class="bg-blob-container">
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+    <div class="bg-blob blob-4"></div>
+
+    <svg class="cyber-shape shape-cube" width="120" height="120" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" style="color: rgba(168, 85, 247, 0.4);">
+      <polygon points="50 10, 90 30, 90 70, 50 90, 10 70, 10 30" stroke-dasharray="4 3"/>
+    </svg>
+  </div>
+
+  <!-- Shared Header -->
+  <header id="main-header">
+    <div class="container nav-container">
+      <a href="/" class="logo">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #7e22ce;">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="logo-text">Phish<span>Guard</span><span class="logo-pulse-dot" title="Real-Time Engine Active"></span></div>
+      </a>
+      
+      <nav class="nav-menu" id="nav-menu">
+        <a href="/" class="nav-link" id="nav-home">Home</a>
+        <a href="/about" class="nav-link" id="nav-about">About</a>
+        <a href="/scan/url" class="nav-link active" id="nav-demo">Threat Scanner</a>
+        <a href="/dashboard" class="nav-link" id="nav-dashboard">Dashboard</a>
+        <a href="/contact" class="nav-link" id="nav-contact">Contact</a>
+
+        <!-- Interactive Theme Mood Switcher -->
+        <div class="theme-switcher" title="Select Light Theme Accent Mood">
+          <span class="theme-switcher-title">Mood</span>
+          <span class="theme-pill theme-pill-lavender active" data-theme="lavender" title="Lavender Neon"></span>
+          <span class="theme-pill theme-pill-mint" data-theme="mint" title="Mint Cyber"></span>
+          <span class="theme-pill theme-pill-sunset" data-theme="sunset" title="Sunset Guard"></span>
+          <span class="theme-pill theme-pill-sky" data-theme="sky" title="Ocean Sky"></span>
+        </div>
+      </nav>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top: 140px; min-height: 80vh;">
+    <div class="container">
+      
+      <!-- Top Navigation Tabs -->
+      <div style="display: flex; gap: 0.75rem; margin-bottom: 1.5rem; justify-content: center; flex-wrap: wrap;">
+        <a href="/scan/url" class="btn btn-secondary" style="padding: 0.6rem 1.25rem;">🔗 Link (URL) Analyzer</a>
+        <a href="/scan/email" class="btn btn-primary" style="padding: 0.6rem 1.25rem;">✉️ Email Text Inspector</a>
+        <a href="/scan/eml" class="btn btn-secondary" style="padding: 0.6rem 1.25rem;">📁 .EML Attachment Scanner</a>
+      </div>
+
+      <div class="section-header text-center">
+        <span class="badge badge-mint">Dedicated Email Content Inspector</span>
+        <h2 class="section-title">Email Text & Sentiment Inspector</h2>
+        <p class="section-subtitle">Analyze suspicious email text content using natural language processing (NLP) to detect high-urgency pressure keywords, social engineering tactics, and phishing links.</p>
+      </div>
+
+      <div class="scan-hero-card glass-card">
+        <form class="scanner-form-box" onsubmit="event.preventDefault(); runDedicatedEmailScan();">
+          <div style="margin-bottom: 1.25rem;">
+            <label for="dedicated-email-input" style="font-weight: 600; color: #334155; margin-bottom: 0.5rem; display: block;">Paste Email Body Text:</label>
+            <textarea class="email-textarea-large" id="dedicated-email-input" placeholder="Paste full raw email content here (including subject and message body)..." required></textarea>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="example-tags">
+              <span>Quick Test Examples:</span>
+              <button type="button" class="example-btn" onclick="setSafeSample()">Safe Notice</button>
+              <button type="button" class="example-btn" onclick="setPhishSample()">High Urgency Threat</button>
+            </div>
+            <button type="submit" class="btn btn-primary" id="btn-scan-dedicated-email" style="padding: 0.8rem 2rem; font-size: 1rem;">
+              ⚡ Perform Email Text Audit
+            </button>
+          </div>
+        </form>
+
+        <div class="scanner-loading" id="scanner-loading" style="display: none; margin-top: 2rem;">
+          <div class="spinner"></div>
+          <div class="loading-text" id="loading-text">Analyzing Linguistic Sentiment, Social Engineering Vectors & ML Scores...</div>
+        </div>
+      </div>
+
+      <!-- Feature Bullets -->
+      <div class="feature-bullets">
+        <div class="feature-bullet-card">
+          <h4>🚨 Urgency & Coercion Detection</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Flags phrases demanding immediate action (e.g. "Account suspended in 24 hrs", "Immediate action required").</p>
+        </div>
+        <div class="feature-bullet-card">
+          <h4>🔑 Credential Harvesting Signals</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Detects requests for passwords, SSNs, credit card numbers, or MFA verification tokens.</p>
+        </div>
+        <div class="feature-bullet-card">
+          <h4>📊 Scikit-Learn Sentiment Weights</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Calculates probabilistic ML risk metrics using trained email corpus feature extraction.</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-bottom" style="border: none; padding-top: 1rem;">
+      <p>&copy; 2026 PhishGuard Platform. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../static/js/app.js"></script>
+  <script>
+    function setSafeSample() {
+      document.getElementById("dedicated-email-input").value = 
+        "Subject: Team Sync Meeting Agenda\nHi Team, Please review the meeting notes and project deadlines for this week. No action needed if all details are correct. Best regards, Management.";
+    }
+
+    function setPhishSample() {
+      document.getElementById("dedicated-email-input").value = 
+        "Subject: URGENT SECURITY ALERT: Account Suspension Pending!\nDear Customer, We noticed unauthorized login attempts from a new IP address. Your online bank access will be PERMANENTLY SUSPENDED within 2 hours unless you confirm your identity now. Click here immediately: http://bankofamerica-login-portal.net/signin to verify your credentials.";
+    }
+
+    async function runDedicatedEmailScan() {
+      const input = document.getElementById("dedicated-email-input");
+      const loading = document.getElementById("scanner-loading");
+      const btn = document.getElementById("btn-scan-dedicated-email");
+      
+      const emailText = input.value.trim();
+      if (!emailText) return;
+
+      loading.style.display = "flex";
+      btn.disabled = true;
+
+      try {
+        const response = await fetch("/api/scan/email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: emailText })
+        });
+        const data = await response.json();
+        
+        if (data.scan_id) {
+          window.location.href = `/report/${data.scan_id}`;
+        } else {
+          alert("Scan completed. Redirecting to report...");
+          window.location.href = "/dashboard";
+        }
+      } catch (err) {
+        alert("Scan request failed: " + err.message);
+      } finally {
+        loading.style.display = "none";
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

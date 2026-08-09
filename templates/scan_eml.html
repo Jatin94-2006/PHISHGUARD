@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>.EML & Attachment Security Scanner - PhishGuard</title>
+  <meta name="description" content="Dedicated .EML File & Attachment Scanner parsing raw MIME email headers, SPF/DMARC alignment, double-extension file hazards, and executable payloads.">
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <style>
+    .scan-hero-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      border-radius: 1.25rem;
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      padding: 2.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.04);
+      margin-bottom: 2rem;
+    }
+    .file-drop-zone-large {
+      border: 2.5px dashed #a855f7;
+      background: rgba(168, 85, 247, 0.03);
+      border-radius: 1rem;
+      padding: 3rem 2rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.25 ease;
+      position: relative;
+    }
+    .file-drop-zone-large:hover, .file-drop-zone-large.dragover {
+      background: rgba(168, 85, 247, 0.08);
+      border-color: #7e22ce;
+    }
+    .file-drop-zone-large input[type="file"] {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .feature-bullets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+    .feature-bullet-card {
+      background: #ffffff;
+      padding: 1.25rem 1.5rem;
+      border-radius: 0.85rem;
+      border: 1px solid #f1f5f9;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+    }
+    .feature-bullet-card h4 {
+      font-size: 1rem;
+      color: #1e293b;
+      margin-bottom: 0.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Cyber Grid Matrix Overlay -->
+  <div class="cyber-grid-overlay"></div>
+
+  <!-- Background Pastel Blobs & Animated Geometric Shapes -->
+  <div class="bg-blob-container">
+    <div class="bg-blob blob-1"></div>
+    <div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div>
+    <div class="bg-blob blob-4"></div>
+
+    <svg class="cyber-shape shape-shield-geo" width="120" height="120" viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="1.5" style="color: rgba(168, 85, 247, 0.4);">
+      <polygon points="50 5, 90 25, 90 75, 50 95, 10 75, 10 25"/>
+    </svg>
+  </div>
+
+  <!-- Shared Header -->
+  <header id="main-header">
+    <div class="container nav-container">
+      <a href="/" class="logo">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: #7e22ce;">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="logo-text">Phish<span>Guard</span><span class="logo-pulse-dot" title="Real-Time Engine Active"></span></div>
+      </a>
+      
+      <nav class="nav-menu" id="nav-menu">
+        <a href="/" class="nav-link" id="nav-home">Home</a>
+        <a href="/about" class="nav-link" id="nav-about">About</a>
+        <a href="/scan/url" class="nav-link active" id="nav-demo">Threat Scanner</a>
+        <a href="/dashboard" class="nav-link" id="nav-dashboard">Dashboard</a>
+        <a href="/contact" class="nav-link" id="nav-contact">Contact</a>
+
+        <!-- Interactive Theme Mood Switcher -->
+        <div class="theme-switcher" title="Select Light Theme Accent Mood">
+          <span class="theme-switcher-title">Mood</span>
+          <span class="theme-pill theme-pill-lavender active" data-theme="lavender" title="Lavender Neon"></span>
+          <span class="theme-pill theme-pill-mint" data-theme="mint" title="Mint Cyber"></span>
+          <span class="theme-pill theme-pill-sunset" data-theme="sunset" title="Sunset Guard"></span>
+          <span class="theme-pill theme-pill-sky" data-theme="sky" title="Ocean Sky"></span>
+        </div>
+      </nav>
+
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top: 140px; min-height: 80vh;">
+    <div class="container">
+      
+      <!-- Top Navigation Tabs -->
+      <div style="display: flex; gap: 0.75rem; margin-bottom: 1.5rem; justify-content: center; flex-wrap: wrap;">
+        <a href="/scan/url" class="btn btn-secondary" style="padding: 0.6rem 1.25rem;">🔗 Link (URL) Analyzer</a>
+        <a href="/scan/email" class="btn btn-secondary" style="padding: 0.6rem 1.25rem;">✉️ Email Text Inspector</a>
+        <a href="/scan/eml" class="btn btn-primary" style="padding: 0.6rem 1.25rem;">📁 .EML Attachment Scanner</a>
+      </div>
+
+      <div class="section-header text-center">
+        <span class="badge badge-coral">Dedicated File & Attachment Scanner</span>
+        <h2 class="section-title">.EML File & Attachment Security Scanner</h2>
+        <p class="section-subtitle">Upload raw `.EML` email message files to extract headers, verify SPF/DMARC sender authenticity, inspect embedded links, and scan attachment file hashes.</p>
+      </div>
+
+      <div class="scan-hero-card glass-card">
+        <form class="scanner-form-box" onsubmit="event.preventDefault(); runDedicatedEmlScan();">
+          <div class="file-drop-zone-large" id="dedicated-eml-dropzone">
+            <input type="file" id="dedicated-eml-file" accept=".eml,.msg,.txt" onchange="updateFileLabel(this)" required>
+            <div style="font-size: 3rem; color: #7e22ce; margin-bottom: 0.5rem;">📁</div>
+            <h3 style="font-size: 1.2rem; color: #0f172a; margin-bottom: 0.25rem;">Drag & drop your raw .EML email file here</h3>
+            <p style="font-size: 0.9rem; color: #64748b;">Supports .EML, .MSG, or exported email header text files</p>
+            <div id="eml-file-name-label" style="margin-top: 1rem; font-weight: 700; color: #7e22ce;">No file selected</div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; margin-top: 1.5rem;">
+            <button type="submit" class="btn btn-primary" id="btn-scan-dedicated-eml" style="padding: 0.8rem 2rem; font-size: 1rem;">
+              ⚡ Perform Deep .EML File Audit
+            </button>
+          </div>
+        </form>
+
+        <div class="scanner-loading" id="scanner-loading" style="display: none; margin-top: 2rem;">
+          <div class="spinner"></div>
+          <div class="loading-text" id="loading-text">Parsing MIME Structures, Checking Attachments & SPF/DMARC Records...</div>
+        </div>
+      </div>
+
+      <!-- Feature Bullets -->
+      <div class="feature-bullets">
+        <div class="feature-bullet-card">
+          <h4>🛡️ SPF & DMARC Header Verification</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Extracts Authentication-Results headers to check for domain spoofing and forged sender addresses.</p>
+        </div>
+        <div class="feature-bullet-card">
+          <h4>⚠️ Executable Payload Inspection</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Scans attachment extensions (.exe, .scr, .vbs, .bat, .zip) and warns against double-extension traps.</p>
+        </div>
+        <div class="feature-bullet-card">
+          <h4>🔒 SHA-256 Content Fingerprinting</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Generates SHA-256 payload hashes to correlate email campaigns with global threat intelligence feeds.</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-bottom" style="border: none; padding-top: 1rem;">
+      <p>&copy; 2026 PhishGuard Platform. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../static/js/app.js"></script>
+  <script>
+    function updateFileLabel(input) {
+      const label = document.getElementById("eml-file-name-label");
+      if (input.files && input.files[0]) {
+        label.textContent = "Selected File: " + input.files[0].name + " (" + Math.round(input.files[0].size / 1024) + " KB)";
+      } else {
+        label.textContent = "No file selected";
+      }
+    }
+
+    async function runDedicatedEmlScan() {
+      const fileInput = document.getElementById("dedicated-eml-file");
+      const loading = document.getElementById("scanner-loading");
+      const btn = document.getElementById("btn-scan-dedicated-eml");
+      
+      if (!fileInput.files || !fileInput.files[0]) {
+        alert("Please select or drop a valid .EML file to scan.");
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+
+      loading.style.display = "flex";
+      btn.disabled = true;
+
+      try {
+        const response = await fetch("/api/scan/eml", {
+          method: "POST",
+          body: formData
+        });
+        const data = await response.json();
+        
+        if (data.scan_id) {
+          window.location.href = `/report/${data.scan_id}`;
+        } else {
+          alert("Scan completed. Redirecting to report...");
+          window.location.href = "/dashboard";
+        }
+      } catch (err) {
+        alert("Scan request failed: " + err.message);
+      } finally {
+        loading.style.display = "none";
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
