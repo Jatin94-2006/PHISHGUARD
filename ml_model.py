@@ -29,8 +29,12 @@ class PhishGuardMLModel:
             ("http://secure-identity-bank-auth.net/login", 1),
             ("Dear user, your account has been suspended. Please click here to verify password.", 1),
             ("Urgent notice: unauthorized login attempt on your bank account. Immediate action required.", 1),
+            ("Congratulations! You won a $5000 lottery prize. Send gift card fee to claim your reward now.", 1),
+            ("This is the CEO. I am in a meeting and need you to purchase Apple gift cards urgently and keep it confidential.", 1),
+            ("Your crypto wallet needs immediate verification or funds will be frozen forever.", 1),
             ("Hi John, here is the report for our weekly team meeting.", 0),
-            ("Your invoice for July 2026 is attached.", 0)
+            ("Your invoice for July 2026 is attached.", 0),
+            ("Please review the pull request notes before tomorrow morning.", 0)
         ]
         self._fit_ensemble()
 
@@ -162,6 +166,20 @@ class PhishGuardMLModel:
             ml_score += 20
             features.append(f"High Call-To-Action Link Frequency ({len(links)} URLs embedded)")
 
+        # Scam & Financial Fraud cues
+        scam_cues = ["lottery", "prize", "gift card", "wire transfer", "bitcoin", "crypto wallet", "won $", "claim your reward", "inheritance", "refund pending"]
+        scam_matches = [c for c in scam_cues if c in text_lower]
+        if scam_matches:
+            ml_score += min(22.0 * len(scam_matches), 55.0)
+            features.append(f"Scam / Financial Fraud Pattern: {scam_matches}")
+
+        # Social Engineering / Pretexting cues
+        se_cues = ["keep it confidential", "in a meeting", "this is the ceo", "do not share", "within 2 hours", "permanent suspension", "legal action", "hr department"]
+        se_matches = [c for c in se_cues if c in text_lower]
+        if se_matches:
+            ml_score += min(20.0 * len(se_matches), 50.0)
+            features.append(f"Social Engineering Pretext Cues: {se_matches}")
+
         # Ensemble ML inference if ready
         if self.sklearn_ready:
             try:
@@ -176,18 +194,36 @@ class PhishGuardMLModel:
         final_ml_score = min(max(ml_score, 0.0), 100.0)
         confidence = min(80.0 + (abs(final_ml_score - 50.0) * 0.35), 98.8)
 
+        threat_category = self.classify_threat_category(email_text, final_ml_score, scam_matches, se_matches)
+
         verdict = "Safe"
         if final_ml_score > 60:
-            verdict = "High Risk Phishing"
+            verdict = f"High Risk ({threat_category})"
         elif final_ml_score > 25:
-            verdict = "Suspicious Pattern"
+            verdict = f"Suspicious ({threat_category})"
 
         return {
             "score": round(final_ml_score, 1),
             "confidence": round(confidence, 1),
             "verdict": verdict,
+            "threat_category": threat_category,
             "signals": features
         }
+
+    def classify_threat_category(self, text, score, scam_matches=None, se_matches=None):
+        """Classify message into Phishing, Scam / Financial Fraud, Social Engineering, or Safe."""
+        if score <= 25:
+            return "Safe Communication"
+        text_lower = (text or "").lower()
+        scam_hits = len(scam_matches or []) + sum(1 for k in ["gift card", "lottery", "wire transfer", "bitcoin", "prize"] if k in text_lower)
+        se_hits = len(se_matches or []) + sum(1 for k in ["confidential", "ceo", "urgent", "immediately", "hr "] if k in text_lower)
+        cred_hits = sum(1 for k in ["password", "login", "verify", "credentials", "account suspended"] if k in text_lower)
+
+        if scam_hits >= 2 and scam_hits >= cred_hits:
+            return "Scam / Financial Fraud"
+        if se_hits >= 2 and se_hits > cred_hits:
+            return "Social Engineering"
+        return "Credential Phishing"
 
 # Global singleton model instance
 ml_model = PhishGuardMLModel()

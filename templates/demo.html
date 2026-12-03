@@ -160,13 +160,83 @@
         <div class="glass-card" style="padding: 2rem; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">📁</div>
-            <h3 style="font-size: 1.3rem; margin-bottom: 0.5rem;">.EML File & Attachment Scanner</h3>
+            <h3 style="font-size: 1.3rem; margin-bottom: 0.5rem;">.EML Email & Header Scanner</h3>
             <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 1.5rem;">
-              Raw MIME email header parsing, SPF/DMARC authentication alignment, and executable attachment scanning.
+              Raw MIME parsing, SPF/DKIM/DMARC alignment checks, and deep attachment payload inspection.
             </p>
           </div>
           <a href="/scan/eml" class="btn btn-primary" style="width: 100%; text-align: center;">
             Open .EML Scanner ⚡
+          </a>
+        </div>
+
+        <!-- Card 4: Deep Attachment / File Scanner -->
+        <div class="glass-card" style="padding: 2rem; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">📎</div>
+            <h3 style="font-size: 1.3rem; margin-bottom: 0.5rem;">Attachment & File Scanner</h3>
+            <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 1.5rem;">
+              Inspect PDF JS, DOCX/XLSM macros, password-protected ZIPs, magic-byte mismatches, and entropy.
+            </p>
+          </div>
+          <a href="/scan/file" class="btn btn-primary" style="width: 100%; text-align: center;">
+            Open File Scanner ⚡
+          </a>
+        </div>
+
+        <!-- Card 5: QR Code Scanner -->
+        <div class="glass-card" style="padding: 2rem; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🖼️</div>
+            <h3 style="font-size: 1.3rem; margin-bottom: 0.5rem;">QR Code Quishing Scanner</h3>
+            <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 1.5rem;">
+              Decode QR images, trace multi-hop redirect chains, and inspect embedded phishing destinations.
+            </p>
+          </div>
+          <a href="/scan/qr" class="btn btn-primary" style="width: 100%; text-align: center;">
+            Open QR Scanner ⚡
+          </a>
+        </div>
+
+        <!-- Card 6: SSL Certificate Analyzer -->
+        <div class="glass-card" style="padding: 2rem; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🔒</div>
+            <h3 style="font-size: 1.3rem; margin-bottom: 0.5rem;">SSL Certificate Analyzer</h3>
+            <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 1.5rem;">
+              Check TLS certificate expiry, CA issuer, self-signed flags, SAN domain match, and cipher protocol.
+            </p>
+          </div>
+          <a href="/scan/ssl" class="btn btn-primary" style="width: 100%; text-align: center;">
+            Open SSL Analyzer ⚡
+          </a>
+        </div>
+
+        <!-- Card 7: Domain / IP Reputation -->
+        <div class="glass-card" style="padding: 2rem; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🌍</div>
+            <h3 style="font-size: 1.3rem; margin-bottom: 0.5rem;">Domain & IP Reputation</h3>
+            <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 1.5rem;">
+              WHOIS age, DNS A/MX/SPF/DMARC, typosquatting check, IP GeoIP, ASN hosting, and proxy detection.
+            </p>
+          </div>
+          <a href="/scan/reputation" class="btn btn-primary" style="width: 100%; text-align: center;">
+            Open Reputation Checker ⚡
+          </a>
+        </div>
+
+        <!-- Card 8: Android APK Analyzer -->
+        <div class="glass-card" style="padding: 2rem; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">📱</div>
+            <h3 style="font-size: 1.3rem; margin-bottom: 0.5rem;">Android APK Analyzer</h3>
+            <p style="font-size: 0.88rem; color: #64748b; margin-bottom: 1.5rem;">
+              Audit .APK packages for dangerous permissions, embedded tracker SDKs, and cleartext DEX endpoints.
+            </p>
+          </div>
+          <a href="/scan/apk" class="btn btn-primary" style="width: 100%; text-align: center;">
+            Open APK Analyzer ⚡
           </a>
         </div>
 

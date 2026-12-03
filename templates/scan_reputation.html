@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Domain & IP Reputation Checker - PhishGuard</title>
+  <meta name="description" content="Audit Domain WHOIS age, DNS A/MX/SPF/DMARC records, typosquatting similarity, IP geolocation, ASN hosting, and proxy flags.">
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <style>
+    .scan-hero-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(16px);
+      border-radius: 1.25rem;
+      border: 1px solid rgba(226, 232, 240, 0.8);
+      padding: 2.5rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.04);
+      margin-bottom: 2rem;
+    }
+    .url-input-large {
+      width: 100%;
+      padding: 1.1rem 1.5rem;
+      border-radius: 0.85rem;
+      border: 2px solid #e2e8f0;
+      font-size: 1.05rem;
+      outline: none;
+    }
+    .feature-bullets {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+    .feature-bullet-card {
+      background: #ffffff;
+      padding: 1.25rem 1.5rem;
+      border-radius: 0.85rem;
+      border: 1px solid #f1f5f9;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+    }
+  </style>
+</head>
+<body>
+  <div class="cyber-grid-overlay"></div>
+  <div class="bg-blob-container">
+    <div class="bg-blob blob-1"></div><div class="bg-blob blob-2"></div>
+    <div class="bg-blob blob-3"></div><div class="bg-blob blob-4"></div>
+  </div>
+
+  <header id="main-header">
+    <div class="container nav-container">
+      <a href="/" class="logo">
+        <div class="logo-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: #7e22ce;">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="logo-text">Phish<span>Guard</span><span class="logo-pulse-dot"></span></div>
+      </a>
+      <nav class="nav-menu" id="nav-menu">
+        <a href="/" class="nav-link" id="nav-home">Home</a>
+        <a href="/about" class="nav-link" id="nav-about">About</a>
+        <a href="/demo" class="nav-link active" id="nav-demo">Threat Scanner</a>
+        <a href="/dashboard" class="nav-link" id="nav-dashboard">Dashboard</a>
+        <a href="/contact" class="nav-link" id="nav-contact">Contact</a>
+      </nav>
+      <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main class="section" style="padding-top: 140px; min-height: 80vh;">
+    <div class="container">
+      <div style="display: flex; gap: 0.65rem; margin-bottom: 1.5rem; justify-content: center; flex-wrap: wrap;">
+        <a href="/scan/url" class="btn btn-secondary" style="padding: 0.55rem 1rem;">🔗 URL</a>
+        <a href="/scan/email" class="btn btn-secondary" style="padding: 0.55rem 1rem;">✉️ Email Text</a>
+        <a href="/scan/eml" class="btn btn-secondary" style="padding: 0.55rem 1rem;">📧 .EML</a>
+        <a href="/scan/file" class="btn btn-secondary" style="padding: 0.55rem 1rem;">📎 File / Attachment</a>
+        <a href="/scan/qr" class="btn btn-secondary" style="padding: 0.55rem 1rem;">🖼️ QR Code</a>
+        <a href="/scan/ssl" class="btn btn-secondary" style="padding: 0.55rem 1rem;">🔒 SSL</a>
+        <a href="/scan/reputation" class="btn btn-primary" style="padding: 0.55rem 1rem;">🌍 Domain / IP</a>
+        <a href="/scan/apk" class="btn btn-secondary" style="padding: 0.55rem 1rem;">📱 APK</a>
+      </div>
+
+      <div class="section-header text-center">
+        <span class="badge badge-purple">DNS, WHOIS & IP Intelligence</span>
+        <h2 class="section-title">Domain & IP Reputation Checker</h2>
+        <p class="section-subtitle">Analyze domains for WHOIS age, DNS A/MX/SPF/DMARC posture, and typosquatting—or audit IP addresses for GeoIP, ASN hosting, and proxy flags.</p>
+      </div>
+
+      <div class="scan-hero-card glass-card">
+        <form onsubmit="event.preventDefault(); runRepScan();">
+          <div style="margin-bottom: 1.25rem;">
+            <input type="text" class="url-input-large" id="rep-target-input" placeholder="Enter domain or IP address (e.g. google.com, paypa1-verify.com, or 8.8.8.8)" required>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+            <div class="example-tags">
+              <span>Examples:</span>
+              <button type="button" class="example-btn" onclick="document.getElementById('rep-target-input').value='github.com'">github.com</button>
+              <button type="button" class="example-btn" onclick="document.getElementById('rep-target-input').value='paypa1-secure-login.xyz'">paypa1-secure-login.xyz</button>
+              <button type="button" class="example-btn" onclick="document.getElementById('rep-target-input').value='8.8.8.8'">8.8.8.8</button>
+            </div>
+            <button type="submit" class="btn btn-primary" id="btn-scan-rep" style="padding: 0.8rem 2rem; font-size: 1rem;">
+              ⚡ Check Domain / IP Reputation
+            </button>
+          </div>
+        </form>
+
+        <div class="scanner-loading" id="scanner-loading" style="display: none; margin-top: 2rem;">
+          <div class="spinner"></div>
+          <div class="loading-text">Querying RDAP WHOIS, DNS MX/SPF/DMARC, ASN & GeoIP Intelligence...</div>
+        </div>
+      </div>
+
+      <div class="feature-bullets">
+        <div class="feature-bullet-card">
+          <h4>🏢 WHOIS Age & DNS Posture</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Checks domain creation age alongside live A, MX, SPF, and DMARC DNS records.</p>
+        </div>
+        <div class="feature-bullet-card">
+          <h4>🎭 Typosquatting & Homographs</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Detects leetspeak lookalikes (<code>paypa1</code>, <code>g00gle</code>) and punycode <code>xn--</code> IDN attacks.</p>
+        </div>
+        <div class="feature-bullet-card">
+          <h4>🌍 IP GeoIP & Hosting ASN</h4>
+          <p style="font-size: 0.85rem; color: #64748b;">Resolves country, city, ISP/ASN, PTR reverse DNS, datacenter hosting, and anonymizer proxy flags.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container footer-bottom" style="border: none; padding-top: 1rem;">
+      <p>&copy; 2026 PhishGuard Platform. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="../static/js/app.js"></script>
+  <script>
+    async function runRepScan() {
+      const target = document.getElementById("rep-target-input").value.trim();
+      const loading = document.getElementById("scanner-loading");
+      const btn = document.getElementById("btn-scan-rep");
+      if (!target) return;
+
+      loading.style.display = "flex";
+      btn.disabled = true;
+      try {
+        const resp = await fetch("/api/scan/reputation", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ target })
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || "Reputation check failed");
+        window.location.href = data.scan_id ? `/report/${data.scan_id}` : "/dashboard";
+      } catch (err) {
+        alert("Reputation check error: " + err.message);
+      } finally {
+        loading.style.display = "none";
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>

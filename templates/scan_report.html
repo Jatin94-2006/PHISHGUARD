@@ -247,7 +247,7 @@
                 <div class="telemetry-value" id="report-geoip">--</div>
               </div>
               <div class="telemetry-card">
-                <div class="telemetry-label">SPF / DMARC Status</div>
+                <div class="telemetry-label">SPF / DKIM / DMARC</div>
                 <div class="telemetry-value" id="report-spf-dmarc">--</div>
               </div>
             </div>
@@ -333,7 +333,7 @@
         document.getElementById("report-ml-confidence").textContent = (data.ml_confidence || 95.0) + "%";
         document.getElementById("report-whois-age").textContent = (data.whois_age_days || 365) + " days";
         document.getElementById("report-geoip").textContent = `${data.geoip_city || 'Datacenter'}, ${data.geoip_country || 'United States'}`;
-        document.getElementById("report-spf-dmarc").textContent = `SPF: ${data.spf_status || 'PASS'} | DMARC: ${data.dmarc_status || 'PASS'}`;
+        document.getElementById("report-spf-dmarc").textContent = `SPF: ${data.spf_status || 'PASS'} | DKIM: ${data.dkim_status || 'PASS'} | DMARC: ${data.dmarc_status || 'PASS'}`;
         document.getElementById("report-hash-display").textContent = data.content_hash || data.hash || "--";
         document.getElementById("report-client-ip").textContent = data.client_ip || "127.0.0.1";
 

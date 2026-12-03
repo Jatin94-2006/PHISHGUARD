@@ -1,5 +1,6 @@
 import os
 import socket
+import ssl
 import re
 import time
 import threading
@@ -8,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import database
 import security
+import scanners
 from ml_model import ml_model
 
 # Sliding Window Rate Limiter
@@ -40,7 +42,7 @@ def check_url_safety(url_str):
 
     try:
         parsed = urlparse(url_check)
-        hostname = parsed.netloc or parsed.path.split('/')[0]
+        hostname = parsed.hostname or parsed.netloc or parsed.path.split('/')[0]
         protocol = parsed.scheme
     except Exception:
         return {"score": 50, "status": "Suspicious", "verdict": "Invalid URL structure.", "factors": []}
@@ -98,25 +100,21 @@ def check_url_safety(url_str):
             score += 35
             factors.append({"label": "DNS Resolution", "text": f"Failed to resolve host '{hostname}'. Domain may be offline or unregistered.", "safe": False})
 
-        # SSL Certificate Check
+        # SSL Certificate Check (deep analyzer)
+        ssl_meta = None
         if resolved and protocol == 'https':
-            context = ssl.create_default_context()
-            context.timeout = 2.0
-            try:
-                with socket.create_connection((hostname, 443), timeout=2.0) as sock:
-                    with context.wrap_socket(sock, server_hostname=hostname) as ssock:
-                        cert = ssock.getpeercert()
-                        issuer = ""
-                        if cert and 'issuer' in cert:
-                            for rdn in cert['issuer']:
-                                for item in rdn:
-                                    if item[0] == 'commonName':
-                                        issuer = item[1]
-                        issuer_text = f" Certificate issued by {issuer}." if issuer else ""
-                        factors.append({"label": "SSL Certificate", "text": f"SSL certificate is valid and active.{issuer_text}", "safe": True})
-            except Exception as e:
-                score += 20
-                factors.append({"label": "SSL Certificate", "text": f"SSL handshake failed or certificate invalid ({str(e)[:50]}).", "safe": False})
+            ssl_res = scanners.analyze_ssl_certificate(hostname, 443)
+            ssl_meta = ssl_res.get("certificate")
+            if ssl_res["score"] > 0:
+                score += min(ssl_res["score"], 35)
+                for sf in ssl_res["factors"]:
+                    if not sf.get("safe", True):
+                        factors.append({"label": f"SSL ({sf['label']})", "text": sf["text"], "safe": False})
+            else:
+                days = ssl_meta.get("days_remaining") if ssl_meta else None
+                days_txt = f" ({days} days remaining)" if days is not None else ""
+                issuer_txt = ssl_meta.get("issuer", "") if ssl_meta else ""
+                factors.append({"label": "SSL Certificate", "text": f"SSL certificate valid and trusted. Issued by {issuer_txt}{days_txt}.", "safe": True})
         elif protocol == 'http':
             score += 15
             factors.append({"label": "SSL Certificate", "text": "SSL is not configured (unencrypted plain HTTP connection).", "safe": False})
@@ -238,13 +236,20 @@ def check_email_safety(email_text):
         if not suspicious_link_found:
             factors.append({"label": "Link Verification", "text": f"Scanned {len(urls)} link(s). All links verified safe.", "safe": True})
 
-    # 4. Threat Feeds Check
+    # 4. Scam & Social Engineering Heuristic Check
+    scam_terms = ["lottery", "prize", "gift card", "wire transfer", "bitcoin", "crypto wallet", "claim your reward", "keep it confidential", "this is the ceo"]
+    found_scam = [t for t in scam_terms if t in text_lower]
+    if found_scam:
+        score += min(25 * len(found_scam), 65)
+        factors.append({"label": "Scam / Social Engineering Cues", "text": f"Manipulative financial scam or pretext indicators detected: {found_scam}.", "safe": False})
+
+    # 5. Threat Feeds Check
     threat_feed = security.check_threat_feeds(email_text)
     if threat_feed["matched"]:
         score += 35
         factors.append({"label": "Threat Intelligence Feed", "text": f"MATCHED FEED: {threat_feed['feed']} - {threat_feed['details']}", "safe": False})
 
-    # 5. ML Model Inference
+    # 6. ML Model Inference
     ml_result = ml_model.predict_email_ml(email_text)
     combined_score = int(min((score * 0.5) + (ml_result["score"] * 0.5), 100))
 
@@ -268,6 +273,7 @@ def check_email_safety(email_text):
         "status": status,
         "verdict": verdict,
         "factors": factors,
+        "threat_category": ml_result.get("threat_category", "Safe Communication"),
         "ml_confidence": ml_result["confidence"]
     }
 
@@ -304,6 +310,31 @@ try:
     @app.route('/scan/eml.html')
     def scan_eml_page():
         return render_template('scan_eml.html')
+
+    @app.route('/scan/file')
+    @app.route('/scan/file.html')
+    def scan_file_page():
+        return render_template('scan_file.html')
+
+    @app.route('/scan/qr')
+    @app.route('/scan/qr.html')
+    def scan_qr_page():
+        return render_template('scan_qr.html')
+
+    @app.route('/scan/ssl')
+    @app.route('/scan/ssl.html')
+    def scan_ssl_page():
+        return render_template('scan_ssl.html')
+
+    @app.route('/scan/reputation')
+    @app.route('/scan/reputation.html')
+    def scan_reputation_page():
+        return render_template('scan_reputation.html')
+
+    @app.route('/scan/apk')
+    @app.route('/scan/apk.html')
+    def scan_apk_page():
+        return render_template('scan_apk.html')
 
     @app.route('/report/<int:scan_id>')
     def scan_report_page(scan_id):
@@ -413,31 +444,31 @@ try:
         factors = body_result["factors"]
         score = body_result["score"]
         
-        # Analyze SPF / DMARC Email Header alignment
+        # Analyze SPF / DKIM / DMARC Email Header alignment
         hdr_res = eml_data.get("header_analysis", {})
         if hdr_res.get("threats"):
             score = max(score, 75)
             for h_threat in hdr_res["threats"]:
                 factors.insert(0, {"label": "Email Header Alignment", "text": h_threat, "safe": False})
         else:
-            factors.append({"label": "Email Header Alignment", "text": f"SPF: {hdr_res.get('spf_status', 'PASS')}, DMARC: {hdr_res.get('dmarc_status', 'PASS')} verified.", "safe": True})
+            factors.append({"label": "Email Header Alignment", "text": f"SPF: {hdr_res.get('spf_status', 'PASS')}, DKIM: {hdr_res.get('dkim_status', 'PASS')}, DMARC: {hdr_res.get('dmarc_status', 'PASS')} verified.", "safe": True})
 
-        # Analyze attachments
+        # Analyze attachments (deep inspection)
         attachment_danger = False
         for att in eml_data["attachments"]:
             safety_res = att["safety"]
             if not safety_res["safe"]:
                 attachment_danger = True
-                score = max(score, 85) # High threat score boost
+                score = max(score, max(85, safety_res.get("score", 85)))
                 factors.insert(0, {
-                    "label": "Attachment Scanner",
-                    "text": safety_res["reason"],
+                    "label": f"Attachment Scanner ({att['filename']})",
+                    "text": f"{safety_res['reason']} [Type: {safety_res.get('magic_type', 'N/A')}, Entropy: {safety_res.get('entropy', 0)}]",
                     "safe": False
                 })
             else:
                 factors.append({
                     "label": "Attachment Scanner",
-                    "text": f"Attachment '{att['filename']}' ({att['content_type']}) verified.",
+                    "text": f"Attachment '{att['filename']}' ({safety_res.get('magic_type', att['content_type'])}) verified clean.",
                     "safe": True
                 })
 
@@ -454,6 +485,7 @@ try:
             ml_confidence=body_result.get("ml_confidence", 95.0),
             client_ip=client_ip,
             spf_status=hdr_res.get("spf_status", "PASS"),
+            dkim_status=hdr_res.get("dkim_status", "PASS"),
             dmarc_status=hdr_res.get("dmarc_status", "PASS")
         )
 
@@ -471,6 +503,146 @@ try:
             "ml_confidence": body_result.get("ml_confidence", 95.0)
         }
 
+        return jsonify(result)
+
+    @app.route('/api/scan/file', methods=['POST'])
+    def api_scan_file():
+        client_ip = request.remote_addr or "127.0.0.1"
+        if not check_rate_limit(client_ip):
+            return jsonify({"error": "Rate limit exceeded. Maximum 30 scan requests per minute."}), 429
+
+        if 'file' not in request.files:
+            return jsonify({"error": "No file uploaded"}), 400
+        uploaded_file = request.files['file']
+        if not uploaded_file.filename:
+            return jsonify({"error": "Empty filename"}), 400
+
+        file_bytes = uploaded_file.read()
+        result = scanners.scan_file_bytes(file_bytes, uploaded_file.filename)
+        scan_id = database.log_scan(
+            scan_type="file",
+            target=f"{uploaded_file.filename} ({result.get('magic_type', 'File')})",
+            risk_score=result["score"],
+            verdict=result["status"],
+            threat_factors=result["factors"],
+            content_hash=result["hash"],
+            ml_confidence=result.get("ml_confidence", 92.0),
+            client_ip=client_ip
+        )
+        result["scan_id"] = scan_id
+        return jsonify(result)
+
+    @app.route('/api/scan/qr', methods=['POST'])
+    def api_scan_qr():
+        client_ip = request.remote_addr or "127.0.0.1"
+        if not check_rate_limit(client_ip):
+            return jsonify({"error": "Rate limit exceeded. Maximum 30 scan requests per minute."}), 429
+
+        if 'file' not in request.files:
+            return jsonify({"error": "No QR image uploaded"}), 400
+        uploaded_file = request.files['file']
+        if not uploaded_file.filename:
+            return jsonify({"error": "Empty filename"}), 400
+
+        image_bytes = uploaded_file.read()
+        result = scanners.scan_qr_image_bytes(image_bytes, uploaded_file.filename, url_scanner_fn=check_url_safety)
+        if not result.get("success"):
+            return jsonify({"error": result.get("error", "QR decode failed")}), 400
+
+        target_summary = result["payloads"][0][:90] if result.get("payloads") else f"QR Image: {uploaded_file.filename}"
+        scan_id = database.log_scan(
+            scan_type="qr",
+            target=target_summary,
+            risk_score=result["score"],
+            verdict=result["status"],
+            threat_factors=result["factors"],
+            content_hash=result["hash"],
+            ml_confidence=result.get("ml_confidence", 90.0),
+            client_ip=client_ip
+        )
+        result["scan_id"] = scan_id
+        return jsonify(result)
+
+    @app.route('/api/scan/ssl', methods=['POST'])
+    def api_scan_ssl():
+        client_ip = request.remote_addr or "127.0.0.1"
+        if not check_rate_limit(client_ip):
+            return jsonify({"error": "Rate limit exceeded. Maximum 30 scan requests per minute."}), 429
+
+        data = request.get_json() or {}
+        target = (data.get('target') or data.get('url') or data.get('domain') or '').strip()
+        port = int(data.get('port', 443) or 443)
+        if not target:
+            return jsonify({"error": "Hostname or URL is required."}), 400
+
+        result = scanners.analyze_ssl_certificate(target, port=port)
+        scan_id = database.log_scan(
+            scan_type="ssl",
+            target=f"{scanners._extract_host(target)}:{port}",
+            risk_score=result["score"],
+            verdict=result["status"],
+            threat_factors=result["factors"],
+            content_hash=result["hash"],
+            ml_confidence=result.get("ml_confidence", 94.0),
+            client_ip=client_ip
+        )
+        result["scan_id"] = scan_id
+        return jsonify(result)
+
+    @app.route('/api/scan/reputation', methods=['POST'])
+    def api_scan_reputation():
+        client_ip = request.remote_addr or "127.0.0.1"
+        if not check_rate_limit(client_ip):
+            return jsonify({"error": "Rate limit exceeded. Maximum 30 scan requests per minute."}), 429
+
+        data = request.get_json() or {}
+        target = (data.get('target') or data.get('domain') or data.get('ip') or '').strip()
+        if not target:
+            return jsonify({"error": "Domain or IP address is required."}), 400
+
+        result = scanners.analyze_reputation(target)
+        geo = result.get("geoip") or {}
+        scan_id = database.log_scan(
+            scan_type="reputation",
+            target=scanners._extract_host(target),
+            risk_score=result["score"],
+            verdict=result["status"],
+            threat_factors=result["factors"],
+            content_hash=result["hash"],
+            ml_confidence=result.get("ml_confidence", 93.0),
+            client_ip=client_ip,
+            whois_age_days=result.get("whois_age_days", 365),
+            geoip_country=geo.get("country", "United States"),
+            geoip_city=geo.get("city", "Ashburn")
+        )
+        result["scan_id"] = scan_id
+        return jsonify(result)
+
+    @app.route('/api/scan/apk', methods=['POST'])
+    def api_scan_apk():
+        client_ip = request.remote_addr or "127.0.0.1"
+        if not check_rate_limit(client_ip):
+            return jsonify({"error": "Rate limit exceeded. Maximum 30 scan requests per minute."}), 429
+
+        if 'file' not in request.files:
+            return jsonify({"error": "No APK file uploaded"}), 400
+        uploaded_file = request.files['file']
+        if not uploaded_file.filename:
+            return jsonify({"error": "Empty filename"}), 400
+
+        file_bytes = uploaded_file.read()
+        result = scanners.scan_apk_bytes(file_bytes, uploaded_file.filename)
+        scan_id = database.log_scan(
+            scan_type="apk",
+            target=uploaded_file.filename,
+            risk_score=result["score"],
+            verdict=result["status"],
+            threat_factors=result["factors"],
+            content_hash=result["hash"],
+            ml_confidence=result.get("ml_confidence", 90.0),
+            client_ip=client_ip
+        )
+        result["scan_id"] = scan_id
         return jsonify(result)
 
     @app.route('/api/feedback', methods=['POST'])
@@ -518,6 +690,12 @@ try:
             security.add_to_whitelist(domain)
             return jsonify({"success": True, "message": f"Added {domain} to whitelist"})
         return jsonify({"error": "Invalid domain"}), 400
+
+    @app.errorhandler(Exception)
+    def handle_api_exception(err):
+        if request.path.startswith('/api/'):
+            return jsonify({"error": f"Server error: {str(err)}"}), 500
+        raise err
 
     if __name__ == '__main__':
         print("Starting PhishGuard Flask server on http://127.0.0.1:5000")

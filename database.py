@@ -51,6 +51,7 @@ def init_db():
             geoip_country TEXT DEFAULT 'United States',
             geoip_city TEXT DEFAULT 'Ashburn',
             spf_status TEXT DEFAULT 'PASS',
+            dkim_status TEXT DEFAULT 'PASS',
             dmarc_status TEXT DEFAULT 'PASS',
             html_threats_found TEXT DEFAULT ''
         )
@@ -63,6 +64,7 @@ def init_db():
         ("geoip_country", "TEXT DEFAULT 'United States'"),
         ("geoip_city", "TEXT DEFAULT 'Ashburn'"),
         ("spf_status", "TEXT DEFAULT 'PASS'"),
+        ("dkim_status", "TEXT DEFAULT 'PASS'"),
         ("dmarc_status", "TEXT DEFAULT 'PASS'"),
         ("html_threats_found", "TEXT DEFAULT ''")
     ]
@@ -117,16 +119,16 @@ def init_db():
 
     conn.close()
 
-def log_scan(scan_type, target, risk_score, verdict, threat_factors, content_hash, ml_confidence, client_ip="127.0.0.1", whois_age_days=365, geoip_country="United States", geoip_city="Ashburn", spf_status="PASS", dmarc_status="PASS", html_threats_found=""):
+def log_scan(scan_type, target, risk_score, verdict, threat_factors, content_hash, ml_confidence, client_ip="127.0.0.1", whois_age_days=365, geoip_country="United States", geoip_city="Ashburn", spf_status="PASS", dmarc_status="PASS", html_threats_found="", dkim_status="PASS"):
     conn = get_connection()
     cursor = conn.cursor()
     now_str = datetime.utcnow().strftime('%Y-%m-%d %H:%M:%S')
     factors_json = json.dumps(threat_factors) if isinstance(threat_factors, (list, dict)) else str(threat_factors)
     
     cursor.execute('''
-        INSERT INTO scans (timestamp, scan_type, target, risk_score, verdict, threat_factors, content_hash, ml_confidence, client_ip, whois_age_days, geoip_country, geoip_city, spf_status, dmarc_status, html_threats_found)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    ''', (now_str, scan_type, target, risk_score, verdict, factors_json, content_hash, ml_confidence, client_ip, whois_age_days, geoip_country, geoip_city, spf_status, dmarc_status, html_threats_found))
+        INSERT INTO scans (timestamp, scan_type, target, risk_score, verdict, threat_factors, content_hash, ml_confidence, client_ip, whois_age_days, geoip_country, geoip_city, spf_status, dkim_status, dmarc_status, html_threats_found)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ''', (now_str, scan_type, target, risk_score, verdict, factors_json, content_hash, ml_confidence, client_ip, whois_age_days, geoip_country, geoip_city, spf_status, dkim_status, dmarc_status, html_threats_found))
     conn.commit()
     scan_id = cursor.lastrowid
 
@@ -191,6 +193,7 @@ def get_recent_scans(limit=50):
             "geoip_country": r["geoip_country"] if "geoip_country" in r.keys() else "United States",
             "geoip_city": r["geoip_city"] if "geoip_city" in r.keys() else "Ashburn",
             "spf_status": r["spf_status"] if "spf_status" in r.keys() else "PASS",
+            "dkim_status": r["dkim_status"] if "dkim_status" in r.keys() else "PASS",
             "dmarc_status": r["dmarc_status"] if "dmarc_status" in r.keys() else "PASS",
             "html_threats_found": r["html_threats_found"] if "html_threats_found" in r.keys() else ""
         })
@@ -219,6 +222,7 @@ def get_scan_by_id(scan_id):
         "geoip_country": r["geoip_country"] if "geoip_country" in r.keys() else "United States",
         "geoip_city": r["geoip_city"] if "geoip_city" in r.keys() else "Ashburn",
         "spf_status": r["spf_status"] if "spf_status" in r.keys() else "PASS",
+        "dkim_status": r["dkim_status"] if "dkim_status" in r.keys() else "PASS",
         "dmarc_status": r["dmarc_status"] if "dmarc_status" in r.keys() else "PASS",
         "html_threats_found": r["html_threats_found"] if "html_threats_found" in r.keys() else ""
     }

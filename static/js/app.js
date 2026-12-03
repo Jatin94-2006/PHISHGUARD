@@ -514,7 +514,18 @@ function initDemoScanner() {
     };
 
     fetch(endpoint, fetchOptions)
-    .then(response => response.json())
+    .then(async response => {
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        const text = await response.text();
+        throw new Error(`Unexpected server response (${response.status}): ${text.slice(0, 120)}`);
+      }
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `Request failed with status ${response.status}`);
+      }
+      return data;
+    })
     .then(data => {
       clearInterval(stateInterval);
       loading.style.display = 'none';
@@ -696,17 +707,23 @@ function loadDashboardData() {
       const ctxTypes = document.getElementById('chart-types');
       if (ctxTypes && window.Chart) {
         if (window.chartTypesInstance) window.chartTypesInstance.destroy();
+        const typeDefs = [
+          { key: 'url', label: 'URL Links', color: '#7e22ce' },
+          { key: 'email', label: 'Email Text', color: '#3b82f6' },
+          { key: 'eml', label: '.EML Files', color: '#10b981' },
+          { key: 'file', label: 'Attachments', color: '#f59e0b' },
+          { key: 'qr', label: 'QR Codes', color: '#ec4899' },
+          { key: 'ssl', label: 'SSL Audits', color: '#06b6d4' },
+          { key: 'reputation', label: 'Domain/IP', color: '#6366f1' },
+          { key: 'apk', label: 'Android APK', color: '#ef4444' }
+        ];
         window.chartTypesInstance = new Chart(ctxTypes, {
           type: 'doughnut',
           data: {
-            labels: ['URL Links', 'Email Body Text', '.EML Files'],
+            labels: typeDefs.map(t => t.label),
             datasets: [{
-              data: [
-                data.scan_types.url || 0,
-                data.scan_types.email || 0,
-                data.scan_types.eml || 0
-              ],
-              backgroundColor: ['#7e22ce', '#3b82f6', '#10b981']
+              data: typeDefs.map(t => (data.scan_types && data.scan_types[t.key]) || 0),
+              backgroundColor: typeDefs.map(t => t.color)
             }]
           },
           options: { responsive: true, maintainAspectRatio: false }

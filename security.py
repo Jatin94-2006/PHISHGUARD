@@ -238,15 +238,33 @@ def fetch_and_analyze_html(url_str):
             'Accept': 'text/html'
         }
 
-        # 1. Main HTML fetch
+        # 1. Main HTML fetch with redirect-chain inspection
         resp = requests.get(url_str, headers=desktop_headers, timeout=3.0, allow_redirects=True)
         html_content = resp.text if resp.status_code == 200 else ""
+        redirect_chain = [{"url": r.url, "status_code": r.status_code} for r in getattr(resp, "history", [])]
+        if resp.history:
+            redirect_chain.append({"url": resp.url, "status_code": resp.status_code})
+            orig_host = urlparse(url_str).netloc.lower()
+            final_host = urlparse(resp.url).netloc.lower()
+            if orig_host != final_host:
+                threats.append(f"Cross-domain redirect detected: '{orig_host}' -> '{final_host}' ({len(resp.history)} hop(s)).")
+            elif len(resp.history) > 2:
+                threats.append(f"Suspicious multi-hop redirect chain ({len(resp.history)} redirects).")
         
         if html_content:
             # Check hidden iframe injections
             hidden_iframes = re.findall(r'<iframe[^>]*style=["\'][^"\']*(?:display:\s*none|visibility:\s*hidden|width:\s*0|height:\s*0|opacity:\s*0)[^"\']*["\'][^>]*>', html_content, re.IGNORECASE)
             if hidden_iframes:
                 threats.append(f"Hidden iframe injection detected ({len(hidden_iframes)} hidden frames found)")
+
+            # Check hidden forms or meta refresh redirects
+            hidden_forms = re.findall(r'<form[^>]*style=["\'][^"\']*(?:display:\s*none|visibility:\s*hidden|opacity:\s*0)[^"\']*["\'][^>]*>', html_content, re.IGNORECASE)
+            if hidden_forms:
+                threats.append(f"Hidden HTML form detected ({len(hidden_forms)} concealed form(s))")
+
+            meta_refresh = re.findall(r'<meta[^>]*http-equiv=["\']refresh["\'][^>]*content=["\'][^"\']*url=([^"\']+)["\']', html_content, re.IGNORECASE)
+            if meta_refresh:
+                threats.append(f"Meta-refresh client-side redirect detected (-> {meta_refresh[0][:50]})")
 
             # Check credential phishing forms
             password_inputs = re.findall(r'<input[^>]*type=["\']password["\'][^>]*>', html_content, re.IGNORECASE)
@@ -258,6 +276,20 @@ def fetch_and_analyze_html(url_str):
             for action in form_actions:
                 if action.startswith("http://") or (action.startswith("https://") and urlparse(url_str).netloc not in action):
                     threats.append(f"Form submits credentials to external third-party origin ({action[:40]}...)")
+
+            # Check JavaScript obfuscation patterns in inline scripts
+            inline_scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html_content, re.IGNORECASE | re.DOTALL)
+            obfuscation_hits = []
+            for script_body in inline_scripts:
+                if re.search(r'\beval\s*\(|new\s+Function\s*\(|String\.fromCharCode|unescape\s*\(', script_body):
+                    obfuscation_hits.append("dynamic eval/fromCharCode")
+                if len(re.findall(r'\\x[0-9a-fA-F]{2}|\\u[0-9a-fA-F]{4}', script_body)) > 15:
+                    obfuscation_hits.append("hex/unicode encoded payload")
+                if script_body.count("atob(") >= 2:
+                    obfuscation_hits.append("multi-stage base64 atob() decoding")
+            if obfuscation_hits:
+                unique_hits = ", ".join(sorted(set(obfuscation_hits)))
+                threats.append(f"JavaScript obfuscation indicators detected ({unique_hits})")
 
             # Check suspicious external script injection
             scripts = re.findall(r'<script[^>]*src=["\']([^"\']+)["\'][^>]*>', html_content, re.IGNORECASE)
@@ -305,6 +337,7 @@ def analyze_email_headers(msg_or_headers):
     """Analyze email headers for SPF, DKIM, DMARC alignment and spoofing detection."""
     threats = []
     spf_status = "PASS"
+    dkim_status = "PASS"
     dmarc_status = "PASS"
 
     try:
@@ -313,37 +346,62 @@ def analyze_email_headers(msg_or_headers):
         return_path = str(msg_or_headers.get("Return-Path", ""))
         auth_results = str(msg_or_headers.get("Authentication-Results", "")).lower()
         spf_hdr = str(msg_or_headers.get("Received-SPF", "")).lower()
+        dkim_sig = str(msg_or_headers.get("DKIM-Signature", ""))
 
-        # Check From vs Reply-To mismatch
+        # Check From vs Reply-To and Return-Path mismatch
         from_email_match = re.search(r'[\w\.-]+@[\w\.-]+', from_hdr)
         reply_email_match = re.search(r'[\w\.-]+@[\w\.-]+', reply_to)
+        return_email_match = re.search(r'[\w\.-]+@[\w\.-]+', return_path)
 
-        if from_email_match and reply_email_match:
-            from_domain = from_email_match.group(0).split('@')[-1].lower()
+        from_domain = from_email_match.group(0).split('@')[-1].lower() if from_email_match else ""
+        if from_domain and reply_email_match:
             reply_domain = reply_email_match.group(0).split('@')[-1].lower()
             if from_domain != reply_domain:
                 threats.append(f"Header Mismatch / Spoofing: Sender domain '{from_domain}' differs from Reply-To domain '{reply_domain}'.")
 
+        if from_domain and return_email_match:
+            ret_domain = return_email_match.group(0).split('@')[-1].lower()
+            if from_domain != ret_domain and not ret_domain.endswith("." + from_domain):
+                threats.append(f"Return-Path Mismatch: Bounce domain '{ret_domain}' does not align with From domain '{from_domain}'.")
+
         # Check SPF header status
-        if "fail" in auth_results or "fail" in spf_hdr or "softfail" in spf_hdr:
+        if "spf=fail" in auth_results or "spf=softfail" in auth_results or "fail" in spf_hdr:
             spf_status = "FAIL"
             threats.append("SPF Authentication Failed: Sender IP is not authorized to send mail on behalf of domain.")
-        elif "none" in spf_hdr or not spf_hdr:
+        elif "none" in spf_hdr and "spf=pass" not in auth_results:
             spf_status = "NONE"
+
+        # Check DKIM header & Authentication-Results status
+        if "dkim=fail" in auth_results or "dkim=temperror" in auth_results or "dkim=permerror" in auth_results:
+            dkim_status = "FAIL"
+            threats.append("DKIM Signature Failed: Email body or headers failed cryptographic DKIM verification.")
+        elif not dkim_sig and "dkim=pass" not in auth_results:
+            dkim_status = "NONE"
+            threats.append("Missing DKIM Signature: Message lacks cryptographic DKIM-Signature header.")
+        elif dkim_sig and from_domain:
+            d_match = re.search(r'\bd=([a-zA-Z0-9.-]+)', dkim_sig)
+            if d_match:
+                dkim_domain = d_match.group(1).lower()
+                if dkim_domain != from_domain and not from_domain.endswith("." + dkim_domain):
+                    dkim_status = "MISMATCH"
+                    threats.append(f"DKIM Domain Alignment Mismatch: DKIM signing domain '{dkim_domain}' differs from From domain '{from_domain}'.")
 
         # Check DMARC header status
         if "dmarc=fail" in auth_results or "dmarc=action=reject" in auth_results:
             dmarc_status = "FAIL"
             threats.append("DMARC Validation Failed: Email failed domain alignment enforcement checks.")
+        elif "dmarc=none" in auth_results:
+            dmarc_status = "NONE"
 
     except Exception as e:
         threats.append(f"Header analysis error: {str(e)[:40]}")
 
     return {
         "spf_status": spf_status,
+        "dkim_status": dkim_status,
         "dmarc_status": dmarc_status,
         "threats": threats,
-        "details": f"SPF: {spf_status}, DMARC: {dmarc_status}"
+        "details": f"SPF: {spf_status}, DKIM: {dkim_status}, DMARC: {dmarc_status}"
     }
 
 # ==========================================
@@ -408,11 +466,24 @@ def parse_eml_file(file_bytes):
                 filename = part.get_filename()
                 
                 if filename or "attachment" in content_disposition:
-                    analysis = analyze_attachment_filename(filename)
+                    att_bytes = part.get_payload(decode=True) or b""
+                    from scanners import scan_file_bytes
+                    deep_res = scan_file_bytes(att_bytes, filename or "unnamed_attachment")
+                    unsafe_reasons = [f["text"] for f in deep_res.get("factors", []) if not f.get("safe", True)]
+                    is_safe = deep_res["score"] <= 25
+                    analysis = {
+                        "safe": is_safe,
+                        "score": deep_res["score"],
+                        "reason": unsafe_reasons[0] if unsafe_reasons else deep_res["verdict"],
+                        "entropy": deep_res.get("entropy", 0.0),
+                        "magic_type": deep_res.get("magic_type", "Unknown"),
+                        "sha256": deep_res.get("hash", ""),
+                        "deep_factors": deep_res.get("factors", []),
+                    }
                     attachments.append({
                         "filename": filename or "unnamed_attachment",
                         "content_type": part.get_content_type(),
-                        "size": len(part.get_payload(decode=True) or b""),
+                        "size": len(att_bytes),
                         "safety": analysis
                     })
                 else:
